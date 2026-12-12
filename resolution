@@ -1,0 +1,152 @@
+
+# FOL Resolution Algorithm
+
+# Knowledge Base in CNF
+clauses = [
+    ["Human(John)"],
+    ["Human(Mary)"],
+    ["Parent(John,Mary)"],
+    ["~Human(x)", "Mortal(x)"],
+    ["~Parent(x,y)", "HasChild(x)"]
+]
+
+# Negation of the query
+negated_query = "~Mortal(John)"
+
+print("========== FOL RESOLUTION ==========")
+
+print("\nSTEP 1: INITIAL KNOWLEDGE BASE")
+
+for i, clause in enumerate(clauses):
+    print("C" + str(i+1), ":", clause)
+
+print("\nSTEP 2: NEGATE THE QUERY")
+print("Original Query: Mortal(John)")
+print("Negated Query :", negated_query)
+
+clauses.append([negated_query])
+
+print("\nSTEP 3: APPLY RESOLUTION")
+
+# Resolve complementary literals
+def resolve(c1, c2):
+
+    for l1 in c1:
+        for l2 in c2:
+
+            if l1.startswith("~") and l1[1:] == l2:
+                positive = l2
+                negative = l1
+
+            elif l2.startswith("~") and l2[1:] == l1:
+                positive = l1
+                negative = l2
+
+            else:
+                continue
+
+            # Extract predicates and arguments
+            pred1 = positive.split("(")[0]
+            pred2 = negative[1:].split("(")[0]
+
+            if pred1 != pred2:
+                continue
+
+            args1 = positive.split("(")[1].rstrip(")").split(",")
+            args2 = negative[1:].split("(")[1].rstrip(")").split(",")
+
+            substitution = {}
+            valid = True
+
+            for a, b in zip(args1, args2):
+
+                if a == b:
+                    continue
+
+                if a.islower():
+                    if a in substitution and substitution[a] != b:
+                        valid = False
+                        break
+                    substitution[a] = b
+
+                elif b.islower():
+                    if b in substitution and substitution[b] != a:
+                        valid = False
+                        break
+                    substitution[b] = a
+
+                else:
+                    valid = False
+                    break
+
+            if valid:
+                result = []
+
+                for literal in c1 + c2:
+                    if literal == positive or literal == negative:
+                        continue
+
+                    for var, value in substitution.items():
+                        literal = literal.replace(
+                            "(" + var + ")",
+                            "(" + value + ")"
+                        )
+                        literal = literal.replace(
+                            "," + var,
+                            "," + value
+                        )
+
+                    if literal not in result:
+                        result.append(literal)
+
+                return result, substitution
+
+    return None, None
+
+
+# Iteratively resolve clauses
+step = 1
+used = set()
+
+while True:
+
+    found = False
+
+    for i in range(len(clauses)):
+        for j in range(i + 1, len(clauses)):
+
+            c1 = clauses[i]
+            c2 = clauses[j]
+
+            result, substitution = resolve(c1, c2)
+
+            if result is not None:
+
+                key = tuple(sorted(result))
+
+                if key in used:
+                    continue
+
+                used.add(key)
+
+                print("\nResolution Step", step)
+                print("Clause 1:", c1)
+                print("Clause 2:", c2)
+                print("Substitution:", substitution)
+                print("Resolvent:", result)
+
+                if len(result) == 0:
+                    print("\nEmpty clause (□) obtained!")
+                    print("Contradiction found.")
+                    print("STATEMENT IS TRUE")
+                    exit()
+
+                clauses.append(result)
+                found = True
+                step += 1
+
+    if not found:
+        break
+
+print("\nNo empty clause obtained.")
+print("Statement cannot be proved.")
