@@ -1,0 +1,159 @@
+
+# FOL Forward Chaining with Verification Steps
+
+# Initial Knowledge Base
+facts = [
+    ("Human", "John"),
+    ("Human", "Mary"),
+    ("Parent", "John", "Mary")
+]
+
+# Rules
+rules = [
+    (
+        [("Human", "?x")],
+        ("Mortal", "?x")
+    ),
+    (
+        [("Parent", "?x", "?y")],
+        ("HasChild", "?x")
+    )
+]
+
+# Statement to verify
+query = ("Mortal", "John")
+
+
+# Unification function
+def unify(pattern, fact, substitution=None):
+
+    if substitution is None:
+        substitution = {}
+
+    if pattern[0] != fact[0]:
+        return None
+
+    for p, f in zip(pattern[1:], fact[1:]):
+
+        if p.startswith("?"):
+
+            if p in substitution:
+                if substitution[p] != f:
+                    return None
+            else:
+                substitution[p] = f
+
+        elif p != f:
+            return None
+
+    return substitution
+
+
+# Forward Chaining Algorithm
+def forward_chaining(facts, rules, query):
+
+    step = 1
+
+    print("\n========== FORWARD CHAINING ==========")
+    print("Statement to Verify:", query)
+
+    while True:
+
+        print("\nStep", step)
+        print("Checking whether statement exists in KB...")
+
+        if query in facts:
+            print("Statement found in Knowledge Base!")
+            return True
+
+        print("Statement not found. Applying rules...")
+
+        new_fact_added = False
+
+        for i, (premises, conclusion) in enumerate(rules):
+
+            print("\nChecking Rule", i + 1)
+            print("IF", premises, "THEN", conclusion)
+
+            substitutions = [{}]
+
+            for premise in premises:
+
+                print("\nChecking premise:", premise)
+
+                new_substitutions = []
+
+                for sub in substitutions:
+
+                    for fact in facts:
+
+                        print("Comparing", premise, "with", fact)
+
+                        result = unify(
+                            premise, fact, sub.copy()
+                        )
+
+                        if result is not None:
+                            print("MATCH FOUND:", result)
+                            new_substitutions.append(result)
+
+                        else:
+                            print("No match")
+
+                substitutions = new_substitutions
+
+            for sub in substitutions:
+
+                new_fact = tuple(
+                    sub.get(x, x) if x.startswith("?") else x
+                    for x in conclusion
+                )
+
+                print("\nApplying substitution:", sub)
+                print("New fact generated:", new_fact)
+
+                if new_fact not in facts:
+
+                    facts.append(new_fact)
+                    new_fact_added = True
+
+                    print("Fact added to Knowledge Base!")
+
+                    if new_fact == query:
+                        print("\nStatement successfully verified!")
+                        return True
+
+                else:
+                    print("Fact already exists.")
+
+        if not new_fact_added:
+            print("\nNo new facts generated.")
+            return False
+
+        step += 1
+
+
+# Display Initial Knowledge Base
+print("INITIAL KNOWLEDGE BASE:")
+
+for fact in facts:
+    print(fact)
+
+# Display Rules
+print("\nRULES:")
+
+for rule in rules:
+    print(rule)
+
+# Verify Statement
+result = forward_chaining(facts, rules, query)
+
+# Final Result
+print("\n========== FINAL RESULT ==========")
+
+if result:
+    print("STATEMENT:", query)
+    print("RESULT: TRUE")
+else:
+    print("STATEMENT:", query)
+    print("RESULT: CANNOT BE PROVED")
